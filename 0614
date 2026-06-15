@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Hbw Social Dashboard",
+  "schemaVersion": 1,
+  "description": "Homebuyer Wallet social media planning dashboard across Instagram, TikTok, YouTube, LinkedIn, Facebook, and Threads. Data pulled via Apify (snapshot Jun 14, 2026). Tabs: Overview, What to Film, per-platform top posts + what's working/not, Content Bank, Weekly Planner.",
+  "mcpTools": [
+    "mcp__d146e2d1-1391-4355-a8e0-9e09eea69026__call-actor",
+    "mcp__d146e2d1-1391-4355-a8e0-9e09eea69026__get-actor-run",
+    "mcp__d146e2d1-1391-4355-a8e0-9e09eea69026__get-dataset-items"
+  ],
+  "mcpServerNames": [
+    "Apify",
+    "Apify",
+    "Apify"
+  ]
+}
+</script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homebuyer Wallet — Social Planning Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+:root{
+  color-scheme: light;
+  --navy:#102A43; --navy2:#243B53; --ink:#1b2733; --muted:#627d98;
+  --line:#e3e9f0; --bg:#f7f9fc; --card:#ffffff;
+  --accent:#16a06a; --accent-soft:#e7f6ee; --gold:#f6a623; --gold-soft:#fdf1da;
+  --red:#d64545; --red-soft:#fbeaea; --blue:#2f6feb;
+  --ig:#c13584; --tt:#111; --yt:#ff0000; --li:#0a66c2; --fb:#1877f2; --th:#000;
+  --shadow:0 1px 2px rgba(16,42,67,.06),0 4px 14px rgba(16,42,67,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 64px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:6px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#16a06a,#102A43);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;letter-spacing:-.5px}
+h1{font-size:19px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.snap{font-size:11.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:var(--shadow)}
+.snap b{color:var(--ink)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--navy2);padding:7px 13px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;transition:.15s}
+.tab:hover{border-color:#c7d3e0}
+.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
+section.panel{display:none;animation:fade .2s ease}
+section.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px}
+.cards4{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.cards3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.cards2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.kpi .label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;font-weight:600}
+.kpi .num{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-top:6px;color:var(--navy)}
+.kpi .note{font-size:11.5px;color:var(--muted);margin-top:3px}
+h2.sec{font-size:15px;margin:22px 0 10px;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
+h2.sec .bar{width:4px;height:16px;border-radius:3px;background:var(--accent)}
+.lead{color:var(--navy2);font-size:14px;margin:2px 0 14px;max-width:760px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.rank{color:var(--muted);font-weight:700;width:18px}
+.post-t{font-weight:600;color:var(--ink)}
+.post-t a{color:inherit;text-decoration:none;border-bottom:1px dotted #c7d3e0}
+.post-t a:hover{color:var(--blue)}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2f7;color:var(--navy2);white-space:nowrap}
+.pill.win{background:var(--accent-soft);color:#0c6b46}
+.pill.warn{background:var(--red-soft);color:#a32626}
+.pill.gold{background:var(--gold-soft);color:#9a6a06}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:680px){.two{grid-template-columns:1fr}}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.list li:last-child{border-bottom:none}
+.list .ic{flex:0 0 auto;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.evidence{color:var(--muted);font-size:12px;margin-top:2px}
+.idea{border-left:3px solid var(--accent);padding:10px 0 10px 14px;margin-bottom:14px}
+.idea h4{margin:0 0 4px;font-size:14px}
+.idea .meta{font-size:12px;color:var(--muted)}
+.idea .hook{background:var(--accent-soft);color:#0c6b46;padding:7px 10px;border-radius:8px;font-size:13px;margin:7px 0;font-style:italic}
+.plan{display:grid;grid-template-columns:84px 1fr;gap:0}
+.plan .day{font-weight:800;color:var(--navy);padding:12px 10px;border-bottom:1px solid var(--line)}
+.plan .act{padding:12px 10px;border-bottom:1px solid var(--line)}
+.plan .act .why{color:var(--muted);font-size:12px;margin-top:3px}
+.callout{background:linear-gradient(135deg,#102A43,#243B53);color:#fff;border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.callout h3{margin:0 0 4px;font-size:16px}
+.callout .big{font-size:13.5px;opacity:.85;margin-bottom:14px}
+.brief{display:grid;gap:10px}
+.brief .row{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:11px 13px}
+.brief .row .t{font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.7;font-weight:700}
+.brief .row .v{font-size:13.5px;margin-top:3px}
+.brief .row .v b{color:var(--gold)}
+.chartbox{position:relative;height:240px}
+.ctl-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700;margin-bottom:5px}
+.ctl{font:14px/1.2 inherit;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-width:170px;cursor:pointer}
+.ctl:focus{outline:none;border-color:var(--blue)}
+.delta-up{color:#0c6b46;font-weight:700}
+.delta-dn{color:#a32626;font-weight:700}
+.delta-flat{color:var(--muted)}
+.bd{width:100%}
+.bd th,.bd td{padding:12px 14px}
+.bd .pf{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--ink)}
+.bd .pf .d{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.bd td.r .v{font-variant-numeric:tabular-nums;font-weight:700}
+.badge{display:inline-block;margin-left:7px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;white-space:nowrap}
+.badge.up{background:var(--accent-soft);color:#0c6b46}
+.badge.dn{background:var(--red-soft);color:#a32626}
+.badge.flat{background:#eef2f7;color:var(--muted)}
+.badge.new{background:var(--gold-soft);color:#9a6a06}
+.was{font-size:11px;color:var(--muted);margin-top:3px;font-weight:600;white-space:nowrap}
+.bd td.r .v{font-size:16px}
+.note-box{background:var(--gold-soft);border:1px solid #f0d59a;border-radius:10px;padding:11px 13px;font-size:12.5px;color:#7a5306;margin-top:14px}
+.foot{margin-top:26px;color:var(--muted);font-size:11.5px;text-align:center;line-height:1.7}
+.minihdr{display:flex;align-items:center;gap:9px;margin-bottom:3px}
+.minihdr .b{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px}
+.minihdr h3{margin:0;font-size:15px}
+.minihdr .h{color:var(--muted);font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">HW</div>
+      <div>
+        <h1>Homebuyer Wallet — Social Planning Dashboard</h1>
+        <div class="sub">Down payment assistance for agents, loan officers &amp; first-time buyers · 6 platforms</div>
+      </div>
+    </div>
+    <div class="snap">Last updated: <b id="last-updated">—</b></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-p="overview">Overview</button>
+    <button class="tab" data-p="trends"><span class="dot" style="background:var(--blue)"></span>Trends (W/W)</button>
+    <button class="tab" data-p="film"><span class="dot" style="background:var(--gold)"></span>What to Film</button>
+    <button class="tab" data-p="ig"><span class="dot" style="background:var(--ig)"></span>Instagram</button>
+    <button class="tab" data-p="tt"><span class="dot" style="background:var(--tt)"></span>TikTok</button>
+    <button class="tab" data-p="yt"><span class="dot" style="background:var(--yt)"></span>YouTube</button>
+    <button class="tab" data-p="li"><span class="dot" style="background:var(--li)"></span>LinkedIn</button>
+    <button class="tab" data-p="fb"><span class="dot" style="background:var(--fb)"></span>Facebook</button>
+    <button class="tab" data-p="th"><span class="dot" style="background:var(--th)"></span>Threads</button>
+    <button class="tab" data-p="blog"><span class="dot" style="background:#7b5cff"></span>Blog</button>
+    <button class="tab" data-p="bank">Content Bank</button>
+    <button class="tab" data-p="planner">Weekly Planner</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="overview">
+    <h2 class="sec" style="margin-top:2px"><span class="bar"></span> Platform breakdown <span id="bd-period" style="font-weight:600;color:var(--muted);font-size:12px"></span></h2>
+    <div class="card" style="padding:4px 4px 0;overflow-x:auto">
+      <table class="bd">
+        <thead><tr><th>Platform</th><th class="r">Followers</th><th class="r">Reach</th><th class="r">Interactions</th><th class="r">Posts</th></tr></thead>
+        <tbody id="bd-body"></tbody>
+      </table>
+    </div>
+    <div id="bd-note" class="note-box" style="margin-bottom:18px">Always compares the <b>2 most recent weeks</b>. Each cell = the <b>latest week's number</b> · <span style="color:#0c6b46;font-weight:700">▲ up</span> / <span style="color:#a32626;font-weight:700">▼ down</span> vs the prior week · <b>"was"</b> shows the prior week's value. LinkedIn, Facebook &amp; Threads now show their first real week-over-week comparison; their Reach stays blank where the platform doesn't report impressions.</div>
+
+    <div class="grid cards4">
+      <div class="card kpi"><div class="label"><span style="color:var(--tt)">●</span> TikTok</div><div class="num">1,180</div><div class="note">followers · 220+ videos · top post 19,800 plays</div></div>
+      <div class="card kpi"><div class="label"><span style="color:var(--yt)">●</span> YouTube</div><div class="num">44</div><div class="note">subs · 142K lifetime views · top Short 19.7K</div></div>
+      <div class="card kpi"><div class="label"><span style="color:var(--li)">●</span> LinkedIn</div><div class="num">671</div><div class="note">followers · top post 9 likes</div></div>
+      <div class="card kpi"><div class="label"><span style="color:var(--ig)">●</span> Instagram</div><div class="num">~12</div><div class="note">avg likes/post · top post 151 likes</div></div>
+    </div>
+
+    <h2 class="sec"><span class="bar"></span> Biggest signal this period</h2>
+    <p class="lead">The same content performs <b>completely differently per platform</b> — your reach lives in three different formats. The strategy is to stop posting everything everywhere the same way, and lean into each platform's winner.</p>
+    <div class="grid cards3">
+      <div class="card">
+        <div class="minihdr"><div class="b" style="background:var(--tt)">TT</div><div><h3>Playoff homes</h3><div class="h">TikTok's surge</div></div></div>
+        <p style="margin:8px 0 0;font-size:13px">NBA Finals + Stanley Cup "where they live" posts drove <b>19.8K (Seth Jarvis) &amp; 12.3K (Sebastian Aho)</b> plays. Timely pop-culture = TikTok reach.</p>
+      </div>
+      <div class="card">
+        <div class="minihdr"><div class="b" style="background:var(--yt)">YT</div><div><h3>Humor Shorts</h3><div class="h">YouTube's engine</div></div></div>
+        <p style="margin:8px 0 0;font-size:13px">Relatable agent-comedy Shorts hit <b>19.7K views</b> — 100×+ your long-form videos. But no new Shorts shipped this week; restart the batch.</p>
+      </div>
+      <div class="card">
+        <div class="minihdr"><div class="b" style="background:var(--ig)">IG</div><div><h3>Agent spotlights</h3><div class="h">Instagram's winner</div></div></div>
+        <p style="margin:8px 0 0;font-size:13px">Agent / loan-officer story carousels top the feed: <b>151 likes</b> with real comments (Lisa Marie). Far above program-link videos.</p>
+      </div>
+    </div>
+
+    <h2 class="sec"><span class="bar"></span> Top reach per platform (best post)</h2>
+    <div class="card"><div class="chartbox"><canvas id="reachChart"></canvas></div></div>
+    <div class="note-box">Bars use each platform's strongest single post (views/plays where available, likes for LinkedIn). Note the scale gap: YouTube Shorts and TikTok pop-culture reach dwarf the others — Facebook &amp; Threads are brand-new and still near zero.</div>
+
+    <div class="two" style="margin-top:22px">
+      <div class="card">
+        <h2 class="sec" style="margin-top:0"><span class="bar" style="background:var(--accent)"></span> What's working</h2>
+        <ul class="list">
+          <li><div class="ic" style="background:var(--tt)">✓</div><div><b>Timely playoff pop-culture on TikTok.</b><div class="evidence">NBA Finals + Stanley Cup athlete-home posts dominated: Seth Jarvis 19.8K, Sebastian Aho 12.3K, De'Aaron Fox 9.5K, Rod Brind'Amour 7.3K plays.</div></div></li>
+          <li><div class="ic" style="background:var(--yt)">✓</div><div><b>Short, relatable agent skits on YouTube.</b><div class="evidence">"When Buyers Fall for the Impossible" 19.7K leads the channel — but no new Shorts went out Jun 8–14. Restart the batch.</div></div></li>
+          <li><div class="ic" style="background:var(--ig)">✓</div><div><b>Agent &amp; loan-officer spotlights on Instagram.</b><div class="evidence">Lisa Marie 151 likes / 10 comments; Damon Sorrell, Christina Clayton &amp; Anthony Flores spotlights all topped program posts.</div></div></li>
+          <li><div class="ic" style="background:var(--accent)">✓</div><div><b>Playoff posts also drive saves on TikTok.</b><div class="evidence">Sebastian Aho (22 saves) &amp; Seth Jarvis (20 saves) — pop-culture reach is converting to saves, not just views.</div></div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 class="sec" style="margin-top:0"><span class="bar" style="background:var(--red)"></span> What's not working</h2>
+        <ul class="list">
+          <li><div class="ic" style="background:var(--red)">!</div><div><b>Program-link videos on Instagram.</b><div class="evidence">State/county DPA videos landed 15–34 views this week. The info is great; the format/placement isn't pulling on IG.</div></div></li>
+          <li><div class="ic" style="background:var(--red)">!</div><div><b>No YouTube Shorts shipped this week.</b><div class="evidence">The channel's reach engine paused — zero uploads Jun 8–14. One batch of skits would have been the easiest reach win.</div></div></li>
+          <li><div class="ic" style="background:var(--red)">!</div><div><b>Facebook &amp; Threads still on autopilot.</b><div class="evidence">FB drew 0 reshares this week; Threads mostly 0–2 replies on auto-split fragments. Either commit natively or deprioritize.</div></div></li>
+          <li><div class="ic" style="background:var(--red)">!</div><div><b>Long-form LinkedIn article links.</b><div class="evidence">"Read the full breakdown" posts get ~0 engagement; spotlights (Katharine Brown 9) outperform them every time.</div></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRENDS -->
+  <section class="panel" id="trends">
+    <h2 class="sec"><span class="bar" style="background:var(--blue)"></span> Week-over-week KPI comparison</h2>
+    <p class="lead">Track how each platform moves over time. Pick a metric to chart, and compare any two weeks side by side. History is backfilled to late Dec 2025 for Instagram, TikTok &amp; YouTube; LinkedIn/Facebook/Threads start from the week of Jun 1. New weeks are added automatically on each refresh.</p>
+    <div class="note-box" style="margin:0 0 14px">Note: this is <b>content performance by publish-week</b> — reach &amp; engagement are credited to the week each post went out (using cumulative metrics to date). Follower counts can't be reconstructed historically, so they begin from the week of Jun 1.</div>
+
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end">
+      <div>
+        <div class="ctl-lbl">Metric</div>
+        <select id="metricSel" class="ctl">
+          <option value="followers">Followers / subscribers</option>
+          <option value="topReach">Top post reach</option>
+          <option value="totalReach" selected>Total reach (recent posts)</option>
+          <option value="totalEng">Total engagement (recent)</option>
+        </select>
+      </div>
+      <div>
+        <div class="ctl-lbl">Compare week</div>
+        <select id="weekA" class="ctl"></select>
+      </div>
+      <div>
+        <div class="ctl-lbl">vs week</div>
+        <select id="weekB" class="ctl"></select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px"><div class="chartbox" style="height:280px"><canvas id="trendChart"></canvas></div></div>
+
+    <h2 class="sec"><span class="bar" style="background:var(--blue)"></span> Side-by-side: <span id="cmpTitle" style="color:var(--blue)"></span></h2>
+    <div class="card"><table>
+      <thead><tr><th>Platform</th><th class="r" id="thA">Week A</th><th class="r" id="thB">Week B</th><th class="r">Change</th><th class="r">%</th></tr></thead>
+      <tbody id="cmp-body"></tbody>
+    </table></div>
+    <div id="oneWeekNote" class="note-box">You have <b>1 week</b> of data so far — comparisons unlock once the next refresh runs. Each weekly auto-refresh appends a new week here, so by next Monday you'll see your first real week-over-week deltas.</div>
+  </section>
+
+  <!-- WHAT TO FILM -->
+  <section class="panel" id="film">
+    <div class="callout">
+      <h3>🎬 What to film this week</h3>
+      <div class="big">Your Monday filming brief, grounded in the last ~30 days of data.</div>
+      <div class="brief">
+        <div class="row"><div class="t">▲ Rising — ride it now</div><div class="v"><b>Playoff athlete-home posts on TikTok.</b> Seth Jarvis hit 19.8K plays, Sebastian Aho 12.3K. The NBA Finals and Stanley Cup Final are both live — keep shipping one athlete post per game day while the window is open.</div></div>
+        <div class="row"><div class="t">★ Best hook to reuse</div><div class="v">"<b>[Athlete] left [city]…</b> Off the court/ice, [where they live].… [State] has homebuyer programs that can help more people get started." Proven across every Finals post.</div></div>
+        <div class="row"><div class="t">⚡ Strongest format to repeat</div><div class="v"><b>5–15 sec relatable agent skits → YouTube Shorts.</b> "When Buyers Fall" still leads at 19.7K — but none went out this week. Batch-film 2–3 and get the Shorts machine running again.</div></div>
+        <div class="row"><div class="t">✕ Stop / deprioritize</div><div class="v">Don't expect plain <b>program-link videos to perform on Instagram</b>, and stop auto-fragmenting posts onto <b>Threads/Facebook</b> — it's diluting, not building.</div></div>
+      </div>
+    </div>
+
+    <h2 class="sec"><span class="bar" style="background:var(--gold)"></span> 3 ready-to-film ideas</h2>
+    <div class="card">
+      <div class="idea">
+        <h4>1. "Where the Finals / Cup star lives" — TikTok</h4>
+        <div class="hook">"He just made the Final. Here's the house he goes home to 🏀🏒"</div>
+        <div class="meta"><span class="pill gold">Pop-culture</span> <span class="pill">TikTok-first</span> · Pattern: athlete + home + "[State] programs can get you started sooner." Add one on-screen DPA stat for your market.</div>
+      </div>
+      <div class="idea">
+        <h4>2. "POV: the buyer says they need 20% down" — YouTube Short</h4>
+        <div class="hook">"POV: your buyer thinks they need 20% down… and you pull up 1,800 programs 👀"</div>
+        <div class="meta"><span class="pill win">Humor</span> <span class="pill">YouTube Short</span> · Same relatable-skit format as your 19.7K hit. Keep it under 12 sec, punchline first.</div>
+      </div>
+      <div class="idea">
+        <h4>3. Agent spotlight: a top-comment agent — Instagram carousel</h4>
+        <div class="hook">"'I remove the confusion before the search even starts.' — how [Agent] closes buyers others can't."</div>
+        <div class="meta"><span class="pill" style="background:var(--accent-soft);color:#0c6b46">Spotlight</span> <span class="pill">IG carousel</span> · Your #1 IG format (Lisa Marie 151 likes). Tag the agent + brokerage; ask one question to drive comments.</div>
+      </div>
+    </div>
+    <div class="note-box">Tip from your own data: <b>saves &amp; comments</b> matter more than views for a B2B audience of agents. The CHIPs explainer (15 saves) and Tyler Garcia spotlight (12 comments) are the kind of "quiet wins" worth doubling down on alongside the viral reach.</div>
+  </section>
+
+  <!-- INSTAGRAM -->
+  <section class="panel" id="ig">
+    <div class="minihdr"><div class="b" style="background:var(--ig)">IG</div><div><h3>Instagram · @homebuyerwallet</h3><div class="h">818 followers · 12 posts this week · top this week 10 likes</div></div></div>
+    <p class="lead">Instagram rewards your <b>agent &amp; loan-officer spotlights</b> (images/carousels), not your program videos. Lead with people and stories here.</p>
+    <h2 class="sec"><span class="bar" style="background:var(--ig)"></span> Posts this week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 · by likes</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Post</th><th>Type</th><th class="r">Likes</th><th class="r">Comments</th></tr></thead>
+      <tbody id="ig-top"></tbody>
+    </table></div>
+    <div class="two" style="margin-top:18px">
+      <div class="card"><h2 class="sec" style="margin-top:0"><span class="bar" style="background:var(--accent)"></span> Working</h2>
+      <ul class="list">
+        <li><div class="ic" style="background:var(--accent)">✓</div><div>Spotlight <b>carousels/images</b> dominate (151, 91, 54, 26, 19 likes).</div></li>
+        <li><div class="ic" style="background:var(--accent)">✓</div><div>Tagging the agent + brokerage pulls <b>comments</b> (Tyler 12, Lisa 10, TJ 8).</div></li>
+      </ul></div>
+      <div class="card"><h2 class="sec" style="margin-top:0"><span class="bar" style="background:var(--red)"></span> Not working</h2>
+      <ul class="list">
+        <li><div class="ic" style="background:var(--red)">!</div><div>Program-link <b>videos</b> stuck at 15–34 views.</div></li>
+        <li><div class="ic" style="background:var(--red)">!</div><div>NBA/NHL carousels underperform here (2–4 likes) despite TikTok success.</div></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- TIKTOK -->
+  <section class="panel" id="tt">
+    <div class="minihdr"><div class="b" style="background:var(--tt)">TT</div><div><h3>TikTok · @homebuyer_wallet</h3><div class="h">1,180 followers · 12 posts this week · top this week 19,800 plays</div></div></div>
+    <p class="lead"><b>Timely pop-culture (NBA Finals + Stanley Cup) is your reach driver;</b> educational CHIPs content is your saves driver. Two different jobs — keep both.</p>
+    <h2 class="sec"><span class="bar" style="background:var(--tt)"></span> Posts this week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 · by plays</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Post</th><th class="r">Plays</th><th class="r">Likes</th><th class="r">Saves</th></tr></thead>
+      <tbody id="tt-top"></tbody>
+    </table></div>
+    <div class="two" style="margin-top:18px">
+      <div class="card"><h2 class="sec" style="margin-top:0"><span class="bar" style="background:var(--accent)"></span> Working</h2>
+      <ul class="list">
+        <li><div class="ic" style="background:var(--accent)">✓</div><div><b>Playoff athlete posts</b> — Finals + Cup homes cleared 4K–19.8K plays.</div></li>
+        <li><div class="ic" style="background:var(--accent)">✓</div><div>Top posts also <b>drive saves</b> (Aho 22, Jarvis 20) — converting pros.</div></li>
+      </ul></div>
+      <div class="card"><h2 class="sec" style="margin-top:0"><span class="bar" style="background:var(--red)"></span> Not working</h2>
+      <ul class="list">
+        <li><div class="ic" style="background:var(--red)">!</div><div>Generic program reads (no hook) sit near the ~120 floor.</div></li>
+        <li><div class="ic" style="background:var(--red)">!</div><div>Very short cross-posts ("Showing without pre-approval", 27 plays) flop.</div></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- YOUTUBE -->
+  <section class="panel" id="yt">
+    <div class="minihdr"><div class="b" style="background:var(--yt)">YT</div><div><h3>YouTube · @homebuyerwallet</h3><div class="h">44 subscribers · 0 uploads this week · 142,024 lifetime views</div></div></div>
+    <p class="lead"><b>Shorts are the whole game on YouTube.</b> Relatable agent-humor skits are pulling 800–20K views while polished long-form sits at 14–172. Feed the Shorts machine — and note nothing shipped this week.</p>
+    <h2 class="sec"><span class="bar" style="background:var(--yt)"></span> Videos this week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 · by views</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Video</th><th>Format</th><th class="r">Views</th><th class="r">Likes</th></tr></thead>
+      <tbody id="yt-top"></tbody>
+    </table></div>
+    <div class="note-box">Your long-form "Dollars with Diz" / explainer episodes (75–172 views) build authority but won't grow the channel. Reach comes from Shorts — and zero went out Jun 8–14. Cut punchy 8–12 sec moments from the long-form and post them as Shorts to restart momentum.</div>
+  </section>
+
+  <!-- LINKEDIN -->
+  <section class="panel" id="li">
+    <div class="minihdr"><div class="b" style="background:var(--li)">in</div><div><h3>LinkedIn · Homebuyer Wallet (company)</h3><div class="h">671 followers · 10 posts this week · top this week 2 likes</div></div></div>
+    <p class="lead">Engagement is low but this is your <b>most on-audience B2B channel</b> (agents, LOs, partners). Spotlights and "new program alert" partner posts beat article links.</p>
+    <h2 class="sec"><span class="bar" style="background:var(--li)"></span> Posts this week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 · by reactions</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Post</th><th class="r">Likes</th><th class="r">Shares</th></tr></thead>
+      <tbody id="li-top"></tbody>
+    </table></div>
+    <div class="note-box">Opportunity: LinkedIn is where lenders &amp; brokerages actually buy. Test reposting your best IG agent spotlight here as a native carousel, and ask one question in the first line to earn comments.</div>
+  </section>
+
+  <!-- FACEBOOK -->
+  <section class="panel" id="fb">
+    <div class="minihdr"><div class="b" style="background:var(--fb)">f</div><div><h3>Facebook · /homebuyerwallet</h3><div class="h">10 posts this week · new page · near-zero engagement</div></div></div>
+    <p class="lead">Brand-new page running on cross-posted Reels &amp; carousels. One bright spot: the <b>Anthony Flores spotlight got 7 reshares</b> — shares are the signal to chase on Facebook. This week's posts drew 0 reshares.</p>
+    <h2 class="sec"><span class="bar" style="background:var(--fb)"></span> Posts this week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 · by reactions + shares</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Post</th><th class="r">Reactions</th><th class="r">Comments</th><th class="r">Shares</th></tr></thead>
+      <tbody id="fb-top"></tbody>
+    </table></div>
+    <div class="note-box">Decision point: Facebook is worth it only if you'll post natively (local buyer groups, agent communities love DPA shares). Otherwise, deprioritize and reclaim the time for Shorts.</div>
+  </section>
+
+  <!-- THREADS -->
+  <section class="panel" id="th">
+    <div class="minihdr"><div class="b" style="background:var(--th)">@</div><div><h3>Threads · @homebuyerwallet</h3><div class="h">16 posts this week (8 native + auto-split parts) · near-zero engagement</div></div></div>
+    <p class="lead">Threads is being fed <b>auto-split fragments</b> of IG captions (carousel → image → image), which reads disjointed and gets ~0 engagement. It needs native, single-thought posts to work.</p>
+    <h2 class="sec"><span class="bar" style="background:var(--th)"></span> Posts this week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 · by replies</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Post</th><th class="r">Likes</th><th class="r">Replies</th></tr></thead>
+      <tbody id="th-top"></tbody>
+    </table></div>
+    <div class="note-box">Threads rewards text-first hot takes &amp; questions. Test: one standalone opinion post per day ("Most buyers think they need 20% down. Here's what they actually need 👇") instead of fragmented carousels.</div>
+  </section>
+
+  <!-- CONTENT BANK -->
+  <section class="panel" id="bank">
+    <h2 class="sec"><span class="bar"></span> Content Bank — 10 ideas from your winning patterns</h2>
+    <p class="lead">Pull 3–5 of these for your next batch session. Each is tied to a format that's already working for <i>your</i> account.</p>
+    <div class="grid cards2" id="bank-list"></div>
+  </section>
+
+  <!-- WEEKLY PLANNER -->
+  <section class="panel" id="planner">
+    <h2 class="sec"><span class="bar"></span> Weekly Planner — a rhythm, not a rulebook</h2>
+    <p class="lead">Built from your posting cadence (you post daily ~9am–3pm CT) and what performs per platform. Adjust as the data moves.</p>
+    <div class="card"><div class="plan" id="plan"></div></div>
+    <div class="note-box">Platform-routing rule of thumb from your data: <b>humor → YouTube Shorts</b>, <b>pop-culture/timely → TikTok</b>, <b>agent spotlights → Instagram + LinkedIn</b>, <b>program education → TikTok + IG (for saves)</b>.</div>
+  </section>
+
+  <!-- BLOG -->
+  <section class="panel" id="blog">
+    <div class="minihdr"><div class="b" style="background:#7b5cff">B</div><div><h3>Blog Performance</h3><div class="h">homebuyerwallet.com · weekly web report + blog posts (manual)</div></div></div>
+    <p class="lead">Week-over-week site audience (homebuyerwallet.com) plus the blog's top-performing posts. Traffic grew this week, led by the blog and timely Stanley Cup / Finals content.</p>
+
+    <h2 class="sec"><span class="bar" style="background:#7b5cff"></span> This week vs last week <span style="font-weight:600;color:var(--muted);font-size:12px">· Jun 8–14 vs prior week</span></h2>
+    <div class="card" style="overflow-x:auto"><table class="bd">
+      <thead><tr><th>Metric</th><th class="r">Jun 8–14</th><th class="r">Prior wk</th><th class="r">Change</th></tr></thead>
+      <tbody id="blog-kpi"></tbody>
+    </table></div>
+    <div class="note-box">Site traffic ticked up week-over-week: <b>Views +8.7%</b> (299) and Visitors +2.7% (113), while Visits dipped slightly (−3.7%). The <b>blog is the top content driver</b> — /resources/blog/ was the #2 page (59 views) and the Stanley Cup "Golden Knights" post was a top-5 page (14 views). 5 new posts published.</div>
+
+    <h2 class="sec"><span class="bar" style="background:#7b5cff"></span> Top blog posts <span style="font-weight:600;color:var(--muted);font-size:12px">· by views · Jun 15 export</span></h2>
+    <div class="card"><table>
+      <thead><tr><th class="rank">#</th><th>Post</th><th class="r">Visitors</th><th class="r">Views</th><th class="r">Avg time</th><th class="r">Bounce</th></tr></thead>
+      <tbody id="blog-top"></tbody>
+    </table></div>
+  </section>
+
+  <div class="foot">
+    Homebuyer Wallet dashboard · last updated <span id="last-updated-foot">—</span> (snapshot, not a live feed).<br>
+    <b>Social platforms</b> (Instagram, TikTok, YouTube, LinkedIn, Facebook, Threads) refresh automatically every Monday. To refresh on demand, ask Claude to "refresh my Homebuyer Wallet dashboard."<br>
+    <b>Blog tab</b> is updated manually — each week, send Claude the two-week GA4 numbers + the top-posts export and it'll update this tab.
+  </div>
+</div>
+
+<script>
+// ===== THIS WEEK's posts (Jun 8–14), ranked by each platform's metric =====
+const IG=[
+ ["Damon Sorrell — Texas loan officer","https://www.instagram.com/p/DZXsew9Ci6x/","Image",10,2],
+ ["Christina Clayton — Phoenix agent","https://www.instagram.com/p/DZcvPEgCg8Y/","Image",9,2],
+ ["Milstream Credit Union — $20K DPA","https://www.instagram.com/p/DZVOkyXjcEA/","Video",7,0],
+ ["Mobile County, AL — $25K DPA","https://www.instagram.com/p/DZfllxoF496/","Video",6,0],
+ ["Harrison Barnes — Sacramento (NBA)","https://www.instagram.com/p/DZVtohUCmpu/","Carousel",4,0],
+ ["De'Aaron Fox — Sacramento (NBA)","https://www.instagram.com/p/DZYSbSiCgNt/","Carousel",4,1],
+ ["Rod Brind'Amour — Raleigh (Stanley Cup)","https://www.instagram.com/p/DZa8O8_CjoB/","Carousel",4,0],
+ ["Seth Jarvis — Raleigh (Stanley Cup)","https://www.instagram.com/p/DZdYdhVCj9t/","Carousel",3,0],
+ ["Bill Foley — Las Vegas (Stanley Cup)","https://www.instagram.com/p/DZf58Vpitfc/","Carousel",3,0],
+ ["Jack Eichel — Buffalo (Stanley Cup)","https://www.instagram.com/p/DZillwUCmXa/","Carousel",2,1],
+ ["Utah Housing Corp — 6% DPA","https://www.instagram.com/p/DZaRSvQDxUN/","Video",2,0],
+ ["Sebastian Aho — Raleigh (Stanley Cup)","https://www.instagram.com/p/DZaLfYJimtQ/","Carousel",2,0]
+];
+const TT=[
+ ["Seth Jarvis — Raleigh home (Stanley Cup)","https://www.tiktok.com/@homebuyer_wallet/video/7650238040027254029",19800,169,20],
+ ["Sebastian Aho — Raleigh home (Stanley Cup)","https://www.tiktok.com/@homebuyer_wallet/video/7649776380003011853",12300,194,22],
+ ["De'Aaron Fox — Sacramento (NBA Finals)","https://www.tiktok.com/@homebuyer_wallet/video/7649503819952426254",9451,34,1],
+ ["Rod Brind'Amour — Raleigh (Stanley Cup)","https://www.tiktok.com/@homebuyer_wallet/video/7649886095571832077",7291,75,3],
+ ["Jack Eichel — Buffalo (Stanley Cup)","https://www.tiktok.com/@homebuyer_wallet/video/7650988236046683405",1352,17,0],
+ ["Bill Foley — Las Vegas (Stanley Cup)","https://www.tiktok.com/@homebuyer_wallet/video/7650601593443831053",602,7,0],
+ ["Damon Sorrell — Texas loan officer","https://www.tiktok.com/@homebuyer_wallet/video/7649418555284311310",282,2,0],
+ ["Mississippi — $8K DPA","https://www.tiktok.com/@homebuyer_wallet/video/7649882490315771149",245,1,0],
+ ["Christina Clayton — Phoenix agent","https://www.tiktok.com/@homebuyer_wallet/video/7650147876823223565",205,1,0],
+ ["Utah Housing Corp — 6% DPA","https://www.tiktok.com/@homebuyer_wallet/video/7649789632510463245",178,2,0],
+ ["Milstream Credit Union — $20K DPA","https://www.tiktok.com/@homebuyer_wallet/video/7649062817567460621",150,2,0],
+ ["Mobile County, AL — $25K DPA","https://www.tiktok.com/@homebuyer_wallet/video/7650555560030407950",126,1,0]
+];
+const YT=[]; // no videos published this week (Jun 8–14)
+const LI=[
+ ["Christina Clayton — Phoenix spotlight","https://www.linkedin.com/posts/homebuyerwalletcom_why-a-new-phoenix-realtors-full-attention-activity-7470847586283786240-Bmvh",2,0],
+ ["Damon Sorrell — Texas loan officer","https://www.linkedin.com/posts/homebuyerwalletcom_in-texas-lending-better-communication-can-activity-7470135440222752769-IAfA",2,0],
+ ["Harrison Barnes — Sacramento (NBA)","https://www.linkedin.com/posts/homebuyerwalletcom_harrison-barnes-activity-7469757918956023808-3HAY",1,0],
+ ["De'Aaron Fox — Sacramento (NBA)","https://www.linkedin.com/posts/homebuyerwalletcom_deaaron-fox-activity-7470098086405701632-NQd8",1,0],
+ ["Rod Brind'Amour — Raleigh (Stanley Cup)","https://www.linkedin.com/posts/homebuyerwalletcom_rod-brindamour-activity-7470592049155780608-K-_A",1,0],
+ ["Jack Eichel — Buffalo (Stanley Cup)","https://www.linkedin.com/posts/homebuyerwalletcom_jack-eichel-activity-7471554667878174720-pEIE",0,0],
+ ["Sebastian Aho — Raleigh (Stanley Cup)","https://www.linkedin.com/posts/homebuyerwalletcom_sebastian-aho-activity-7470484851645845504-qZvh",0,0],
+ ["Seth Jarvis — Raleigh (Stanley Cup)","https://www.linkedin.com/posts/homebuyerwalletcom_seth-jarvis-activity-7470830136611766272-Zj85",0,0],
+ ["Utah Housing Corp — 6% DPA","https://www.linkedin.com/posts/homebuyerwalletcom_homebuyerprogramoftheweek-utahrealestate-activity-7470498005947662338-SdEe",0,0],
+ ["Bill Foley — Las Vegas (Stanley Cup)","https://www.linkedin.com/posts/homebuyerwalletcom_bill-foley-activity-7471192293262319616-S0Wb",0,0]
+];
+const FB=[
+ ["Jack Eichel — Buffalo (Stanley Cup)","https://www.facebook.com/homebuyerwallet/posts/pfbid026f5z5smXSD4cX54rvJy1kTcuRG1NwDLYkJRyneFJ37BfSNPfHj6brJyiQNxuHsfAl",1,0,0],
+ ["Bill Foley — Las Vegas (Stanley Cup)","https://www.facebook.com/homebuyerwallet/posts/pfbid0YxCxRMYMYjCpiAmUBPbHVXQtBkfEQvMocEGbmaGCj5f9YFGT2a9Wyuia9YXtH2Ual",1,0,0],
+ ["Christina Clayton — Phoenix spotlight","https://www.facebook.com/homebuyerwallet/posts/pfbid02pQ4E6cjTXuTsxQ7HiAFP9BJG83VbbKNvw2KBmYf15FjDZDRcKqHHcGjZevCUJ36El",1,0,0],
+ ["Seth Jarvis — Raleigh (Stanley Cup)","https://www.facebook.com/homebuyerwallet/posts/pfbid02gB8qPZofLw5BfHKciuPuepKro6nBVmyn5HFssNNL2fVmN8XJV5DyXQrLqaf55wRml",1,0,0],
+ ["Damon Sorrell — Texas loan officer","https://www.facebook.com/homebuyerwallet/posts/pfbid02mTgtvTM3H789tfNKGrnhydz6SQ64pYgyC4ECMsXv3TUZfvXSheEDk4nP1pWuhJ8dl",1,0,0],
+ ["Harrison Barnes — Sacramento (NBA)","https://www.facebook.com/homebuyerwallet/posts/pfbid0QDN2G1TQpwWFeqWEUsMwsUPdPLdgRncyo8WZW5opPctf2YQAX2RqQoXfReSnDjKQl",0,0,0],
+ ["De'Aaron Fox — Sacramento (NBA)","https://www.facebook.com/homebuyerwallet/posts/pfbid02MAzFZUfE5TNGkEZmRwYvMHBWaNYsW5BuDXw8c95UgFBV4dupymBYWZ1v7LWJq48fl",0,0,0],
+ ["Sebastian Aho — Raleigh (Stanley Cup)","https://www.facebook.com/homebuyerwallet/posts/pfbid02d6U7814NXjervDvCXiiD8BLWMAw1XPh6SBwqKY4o8FZ1csR4hXC3T1ptVM9NVAeUl",0,0,0],
+ ["Utah Housing Corp — 6% DPA (Reel)","https://www.facebook.com/reel/987903700269717/",0,0,0],
+ ["Rod Brind'Amour — Raleigh (Stanley Cup)","https://www.facebook.com/homebuyerwallet/posts/pfbid02qaCnQKKvg7TmTsbUwc9qjbYCn1SzQ1kD24BBSfqWG1AC54BsUcwRMSDjgjfAGaC3l",0,0,0]
+];
+const TH=[
+ ["Bill Foley — Las Vegas (Stanley Cup)","https://www.threads.net/t/DZfNJ5yjaAt",0,2],
+ ["Sebastian Aho — Raleigh (Stanley Cup)","https://www.threads.net/t/DZaLeNgDYoa",4,1],
+ ["Jack Eichel — Buffalo (Stanley Cup)","https://www.threads.net/t/DZhx92bCJCM",0,1],
+ ["Seth Jarvis — Raleigh (Stanley Cup)","https://www.threads.net/t/DZcogo6iJ-7",0,1],
+ ["Rod Brind'Amour — Raleigh (Stanley Cup)","https://www.threads.net/t/DZa8O5hCOAQ",0,1],
+ ["Utah Housing Corp — 6% DPA","https://www.threads.net/t/DZaRS9Uk6eB",0,1],
+ ["De'Aaron Fox — Sacramento (NBA)","https://www.threads.net/t/DZXbjw2CAyY",0,1],
+ ["Harrison Barnes — Sacramento (NBA)","https://www.threads.net/t/DZVA2rBjZyE",0,1]
+];
+const BANK=[
+ ["Playoff star's home (NBA Finals + Stanley Cup)","Pop-culture","TikTok","\"He just made the Final. Here's the house he goes home to 🏀🏒\"","Athlete + home + \"[State] has homebuyer programs that can help.\" Your #1 reach driver right now."],
+ ["POV: buyer thinks they need 20% down","Humor","YouTube Short","\"POV: your buyer thinks they need 20% down… you pull up 1,800 programs 👀\"","Under 12 sec, punchline first — your 19.7K-view format."],
+ ["Agent spotlight: a high-comment agent","Spotlight","IG carousel","\"'I remove the confusion before the search starts.' How [Agent] closes buyers others can't.\"","Tag agent + brokerage; ask a question to drive comments."],
+ ["Loan officer spotlight (Pathfinder)","Spotlight","IG + LinkedIn","\"Most LOs send a rate and wait. [Name] shows up differently.\"","Your LinkedIn + IG double-winner. Native carousel on both."],
+ ["Program of the Week (forgivable)","Education","TikTok + IG","\"[State] just opened up to $[X] in FORGIVABLE down payment help.\"","Lead with the $ + 'forgivable'; drives saves from pros."],
+ ["Myth-bust hot take","Text","Threads","\"Most buyers think they need 20% down. Here's what they actually need 👇\"","Single native thought — fixes the fragmented Threads feed."],
+ ["'When you save the deal' skit","Humor","YouTube Short + TikTok","\"That moment the appraisal comes in low and you still close it 😮‍💨\"","Relatable agent comedy; 5–15 sec, no pitch."],
+ ["Stack-the-programs reveal","Humor/Product","YouTube Short","\"Me stacking every program I can find for one buyer 👀\"","1,800+ programs angle — already a proven Shorts hit."],
+ ["First-gen buyer win","Education","TikTok + IG","\"First-gen buyers in [State]: this is $60K you don't pay back.\"","Emotional + specific; pair with Wallet Wizard CTA."],
+ ["Agent who built on referrals","Spotlight","IG carousel","\"6 deals year one → $300M brokerage. It started with one first-time buyer.\"","Story arc format (your 91-like TJ Perkins post)."]
+];
+const PLAN=[
+ ["Mon","Program of the Week (forgivable DPA) → TikTok + IG","Educational + $ amounts drive saves from pros; you already post these — sharpen the hook."],
+ ["Tue","Agent / loan-officer spotlight → Instagram + LinkedIn","Your #1 IG format (151 & 91 likes) and best on-audience LinkedIn content."],
+ ["Wed","Relatable agent-humor skit → YouTube Short + TikTok","Shorts are your reach engine (19.7K). Batch-film 2–3 on Mondays — none went out last week."],
+ ["Thu","Buyer-education / myth-bust → TikTok + Threads","'You don't need 20% down' angle; native text take on Threads."],
+ ["Fri","Timely pop-culture tie-in → TikTok","Playoff/sports/news homes spike here (19.8K plays). Most time-sensitive slot."],
+ ["Sat","Product / Wallet Wizard demo → YouTube + IG","Lighter sell; pairs with weekend planning behavior."],
+ ["Sun","Repurpose the week's top performer","Re-cut your best post natively for a second platform instead of auto-cross-posting."]
+];
+
+function row(cells){return "<tr>"+cells.map(c=>c).join("")+"</tr>";}
+function fmt(n){return n.toLocaleString();}
+function fill(id,data,cols){
+ const tb=document.getElementById(id);let h="";
+ data.forEach((d,i)=>{
+  let c=['<td class="rank">'+(i+1)+'</td>'];
+  c.push('<td class="post-t"><a href="'+d[1]+'" target="_blank" rel="noopener">'+d[0]+'</a></td>');
+  cols.forEach(idx=>{ if(typeof d[idx]==='number'){c.push('<td class="r">'+fmt(d[idx])+'</td>');}else{c.push('<td><span class="pill">'+d[idx]+'</span></td>');}});
+  h+=row(c);
+ });
+ tb.innerHTML=h;
+}
+fill("ig-top",IG,[2,3,4]);
+fill("tt-top",TT,[2,3,4]);
+if(YT.length){fill("yt-top",YT,[2,3,4]);}else{document.getElementById("yt-top").innerHTML='<tr><td colspan="5" style="padding:14px;color:var(--muted)">No videos published this week (Jun 8–14) — the Shorts machine was paused. See the note below.</td></tr>';}
+fill("li-top",LI,[2,3]);
+fill("fb-top",FB,[2,3,4]);
+fill("th-top",TH,[2,3]);
+
+// content bank
+document.getElementById("bank-list").innerHTML=BANK.map(b=>
+ '<div class="card"><div class="idea" style="margin:0;border-color:var(--accent)"><h4>'+b[0]+'</h4>'+
+ '<div class="meta"><span class="pill gold">'+b[1]+'</span> <span class="pill">'+b[2]+'</span></div>'+
+ '<div class="hook">'+b[3]+'</div>'+
+ '<div class="meta">'+b[4]+'</div></div></div>').join("");
+
+// planner
+document.getElementById("plan").innerHTML=PLAN.map(p=>
+ '<div class="day">'+p[0]+'</div><div class="act">'+p[1]+'<div class="why">'+p[2]+'</div></div>').join("");
+
+// blog performance (manual weekly from GA4) — latest week, prior week
+const BLOG={
+ metrics:[
+  ["Visitors",113,110,"num","up"],
+  ["Views",299,275,"num","up"],
+  ["Visits (sessions)",130,135,"num","up"],
+  ["Views / visit",2.30,2.04,"dec","up"],
+  ["Posts published",5,5,"num","up"]
+ ],
+ top:[
+  ["How Katharine Brown Built a Referral-Driven Real Estate Business Across Minneapolis' Western Suburbs","/resources/blog/how-katharine-brown-built-a-referral-driven-real-estate-business-across-minneapolis-western-suburbs/",40,45,"0:51",97.7],
+  ["Effective Tips For First Time Home Buyers","/resources/blog/effective-tips-for-first-time-home-buyers/",20,20,"8:51",95],
+  ["What Mortgage Rate Can I Get With an 800 Credit Score?","/resources/blog/800-credit-score-mortgage-rates/",19,20,"5:25",95],
+  ["Vegas Golden Knights Stars and Ownership Turn Luxury Real Estate Into a Stanley Cup Subplot","/resources/blog/vegas-golden-knights-stars-and-ownership-turn-luxury-real-estate-into-a-stanley-cup-subplot/",17,17,"—",100],
+  ["Where Strategy Meets Lifestyle in Fort Worth's Fast-Moving Housing Market","/resources/blog/where-strategy-meets-lifestyle-in-fort-worths-fast-moving-housing-market/",14,16,"8:21",68.8],
+  ["New Homebuyer Program Alert: Progressive UpPayment Program","/resources/blog/new-homebuyer-program-alert-progressive-uppayment-program/",10,13,"2:26",72.7],
+  ["A Dallas Mortgage Broker Turns Micro-Market Confusion Into a Buyer Game Plan","/resources/blog/a-dallas-mortgage-broker-turns-micro-market-confusion-into-a-buyer-game-plan/",8,12,"1:53",33.3],
+  ["Why DMV Agents Turn to Will Mitchell When Financing Gets Complicated","/resources/blog/why-dmv-agents-turn-to-will-mitchell-when-financing-gets-complicated/",10,11,"1:06",54.5],
+  ["Carolina Hurricanes Stars Are Turning Raleigh Luxury Real Estate Into a Stanley Cup Subplot","/resources/blog/carolina-hurricanes-stars-are-turning-raleigh-luxury-real-estate-into-a-stanley-cup-subplot/",8,8,"—",100],
+  ["10 Best Natural and Safe Cleaning Products for a Healthier Home","/resources/blog/10-best-safe-cleaning-products-for-home/",8,8,"—",100],
+  ["7 Things to Know Before Moving to NoMa Neighborhood","/resources/blog/before-moving-to-noma-top-7-tips/",7,8,"—",100],
+  ["Crossing D.C. and Maryland Lines Opens a Wider Path to Homeownership","/resources/blog/crossing-d-c-and-maryland-lines-opens-a-wider-path-to-homeownership/",7,7,"1:33",71.4]
+ ]
+};
+(function(){
+ const base="https://homebuyerwallet.com";
+ const mmss=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+ const fmt=(v,t)=>t==="time"?mmss(v):t==="pct"?v+"%":t==="dec"?v.toFixed(2):v.toLocaleString();
+ function chg(cur,prev,better){
+  if(prev===0)return '<span class="delta-flat">—</span>';
+  const d=Math.round((cur-prev)/Math.abs(prev)*1000)/10;
+  const good=(d>0&&better==="up")||(d<0&&better==="down");
+  const cls=d===0?"delta-flat":(good?"delta-up":"delta-dn");
+  const arrow=d>0?"▲ ":(d<0?"▼ ":"");
+  return '<span class="'+cls+'">'+arrow+Math.abs(d)+'%</span>';
+ }
+ document.getElementById("blog-kpi").innerHTML=BLOG.metrics.map(m=>
+  '<tr><td><b>'+m[0]+'</b></td><td class="r"><span class="v">'+fmt(m[1],m[3])+'</span></td><td class="r">'+fmt(m[2],m[3])+'</td><td class="r">'+chg(m[1],m[2],m[4])+'</td></tr>').join("");
+ document.getElementById("blog-top").innerHTML=BLOG.top.map((p,i)=>
+  '<tr><td class="rank">'+(i+1)+'</td><td class="post-t"><a href="'+base+p[1]+'" target="_blank" rel="noopener">'+p[0]+'</a></td><td class="r">'+p[2]+'</td><td class="r">'+p[3]+'</td><td class="r">'+p[4]+'</td><td class="r">'+p[5]+'%</td></tr>').join("");
+})();
+
+// (platform breakdown render moved below, after HISTORY/PLATS are defined)
+
+/* ===== WEEK-OVER-WEEK HISTORY =====
+   Each weekly refresh appends one entry. Keep this array; the scheduled
+   task reads it, adds the new week, and regenerates the dashboard.
+   Per platform metrics: followers, topReach, totalReach, totalEng.
+   Use null where a metric isn't captured for that platform. */
+const HISTORY=[{"week":"2025-12-29","ig":{"followers":null,"topReach":0,"totalReach":0,"totalEng":50,"posts":3}},{"week":"2026-01-05","ig":{"followers":null,"topReach":0,"totalReach":0,"totalEng":53,"posts":3}},{"week":"2026-01-12","yt":{"followers":null,"topReach":31,"totalReach":31,"totalEng":2,"posts":1},"ig":{"followers":null,"topReach":43,"totalReach":43,"totalEng":57,"posts":3}},{"week":"2026-01-19","ig":{"followers":null,"topReach":35,"totalReach":35,"totalEng":134,"posts":6}},{"week":"2026-01-26","yt":{"followers":null,"topReach":1022,"totalReach":1380,"totalEng":22,"posts":3},"ig":{"followers":null,"topReach":67,"totalReach":137,"totalEng":86,"posts":5}},{"week":"2026-02-02","tt":{"followers":null,"topReach":175,"totalReach":175,"totalEng":3,"posts":1},"yt":{"followers":null,"topReach":4339,"totalReach":13378,"totalEng":74,"posts":5},"ig":{"followers":null,"topReach":1053,"totalReach":2382,"totalEng":216,"posts":7}},{"week":"2026-02-09","tt":{"followers":null,"topReach":2444,"totalReach":5894,"totalEng":190,"posts":9},"yt":{"followers":null,"topReach":2348,"totalReach":10100,"totalEng":67,"posts":6},"ig":{"followers":null,"topReach":83,"totalReach":388,"totalEng":86,"posts":6}},{"week":"2026-02-16","tt":{"followers":null,"topReach":532,"totalReach":2469,"totalEng":129,"posts":12},"yt":{"followers":null,"topReach":1252,"totalReach":3648,"totalEng":37,"posts":6},"ig":{"followers":null,"topReach":107,"totalReach":365,"totalEng":231,"posts":10}},{"week":"2026-02-23","tt":{"followers":null,"topReach":4417,"totalReach":9500,"totalEng":743,"posts":11},"yt":{"followers":null,"topReach":2964,"totalReach":6942,"totalEng":66,"posts":7},"ig":{"followers":null,"topReach":152,"totalReach":488,"totalEng":240,"posts":11}},{"week":"2026-03-02","tt":{"followers":null,"topReach":5356,"totalReach":7935,"totalEng":638,"posts":11},"yt":{"followers":null,"topReach":3722,"totalReach":7827,"totalEng":90,"posts":4},"ig":{"followers":null,"topReach":1008,"totalReach":1348,"totalEng":165,"posts":6}},{"week":"2026-03-09","tt":{"followers":null,"topReach":109800,"totalReach":129701,"totalEng":2167,"posts":11},"yt":{"followers":null,"topReach":1598,"totalReach":6027,"totalEng":46,"posts":5},"ig":{"followers":null,"topReach":84,"totalReach":294,"totalEng":133,"posts":10}},{"week":"2026-03-16","tt":{"followers":null,"topReach":683,"totalReach":3174,"totalEng":143,"posts":12},"yt":{"followers":null,"topReach":1251,"totalReach":6095,"totalEng":38,"posts":6},"ig":{"followers":null,"topReach":83,"totalReach":439,"totalEng":137,"posts":10}},{"week":"2026-03-23","tt":{"followers":null,"topReach":13500,"totalReach":22819,"totalEng":3003,"posts":12},"yt":{"followers":null,"topReach":19592,"totalReach":24581,"totalEng":52,"posts":5},"ig":{"followers":null,"topReach":107,"totalReach":361,"totalEng":320,"posts":8}},{"week":"2026-03-30","tt":{"followers":null,"topReach":551,"totalReach":2201,"totalEng":139,"posts":11},"yt":{"followers":null,"topReach":1166,"totalReach":3336,"totalEng":26,"posts":5},"ig":{"followers":null,"topReach":42,"totalReach":164,"totalEng":218,"posts":8}},{"week":"2026-04-06","tt":{"followers":null,"topReach":366,"totalReach":2668,"totalEng":146,"posts":13},"yt":{"followers":null,"topReach":1637,"totalReach":5200,"totalEng":36,"posts":7},"ig":{"followers":null,"topReach":93,"totalReach":402,"totalEng":53,"posts":10}},{"week":"2026-04-13","tt":{"followers":null,"topReach":396,"totalReach":2633,"totalEng":136,"posts":12},"yt":{"followers":null,"topReach":1119,"totalReach":3139,"totalEng":18,"posts":4},"ig":{"followers":null,"topReach":193,"totalReach":403,"totalEng":204,"posts":9}},{"week":"2026-04-20","tt":{"followers":null,"topReach":421,"totalReach":2305,"totalEng":73,"posts":10},"yt":{"followers":null,"topReach":1286,"totalReach":1316,"totalEng":14,"posts":6},"ig":{"followers":null,"topReach":158,"totalReach":472,"totalEng":106,"posts":10}},{"week":"2026-04-27","tt":{"followers":null,"topReach":292,"totalReach":2038,"totalEng":60,"posts":12},"yt":{"followers":null,"topReach":14,"totalReach":29,"totalEng":6,"posts":4},"ig":{"followers":null,"topReach":113,"totalReach":404,"totalEng":80,"posts":9}},{"week":"2026-05-04","tt":{"followers":null,"topReach":346,"totalReach":2044,"totalEng":80,"posts":14},"yt":{"followers":null,"topReach":1257,"totalReach":10143,"totalEng":74,"posts":19},"ig":{"followers":null,"topReach":138,"totalReach":673,"totalEng":82,"posts":13}},{"week":"2026-05-11","tt":{"followers":null,"topReach":287,"totalReach":1786,"totalEng":44,"posts":13},"yt":{"followers":null,"topReach":1455,"totalReach":4569,"totalEng":27,"posts":6},"ig":{"followers":null,"topReach":107,"totalReach":410,"totalEng":116,"posts":12}},{"week":"2026-05-18","tt":{"followers":null,"topReach":125,"totalReach":1150,"totalEng":22,"posts":12},"yt":{"followers":null,"topReach":1195,"totalReach":2425,"totalEng":8,"posts":7},"ig":{"followers":null,"topReach":108,"totalReach":321,"totalEng":100,"posts":12}},{"week":"2026-05-25","tt":{"followers":null,"topReach":298,"totalReach":1916,"totalEng":27,"posts":14},"yt":{"followers":null,"topReach":1164,"totalReach":5178,"totalEng":33,"posts":8},"ig":{"followers":null,"topReach":80,"totalReach":416,"totalEng":276,"posts":14}},{"week":"2026-06-01","tt":{"followers":1163,"topReach":4431,"totalReach":7258,"totalEng":165,"posts":10},"yt":{"followers":44,"topReach":19688,"totalReach":20621,"totalEng":19,"posts":2},"ig":{"followers":840,"topReach":30,"totalReach":106,"totalEng":56,"posts":10},"li":{"followers":671,"topReach":9,"totalReach":null,"totalEng":40,"posts":5},"fb":{"followers":null,"topReach":7,"totalReach":null,"totalEng":11,"posts":7},"th":{"followers":null,"topReach":2,"totalReach":null,"totalEng":22,"posts":12}},{"week":"2026-06-08","tt":{"followers":1180,"topReach":19800,"totalReach":51982,"totalEng":651,"posts":12},"yt":{"followers":44,"topReach":0,"totalReach":0,"totalEng":0,"posts":0},"ig":{"followers":818,"topReach":34,"totalReach":75,"totalEng":62,"posts":12},"li":{"followers":671,"topReach":2,"totalReach":null,"totalEng":7,"posts":10},"fb":{"followers":null,"topReach":0,"totalReach":null,"totalEng":5,"posts":10},"th":{"followers":null,"topReach":2,"totalReach":null,"totalEng":13,"posts":16}}];
+const PLATS=[["tt","TikTok","#111"],["yt","YouTube","#ff0000"],["ig","Instagram","#c13584"],["li","LinkedIn","#0a66c2"],["fb","Facebook","#1877f2"],["th","Threads","#000"]];
+const METRIC_LBL={followers:"Followers / subscribers",topReach:"Top post reach",totalReach:"Total reach (recent posts)",totalEng:"Total engagement (recent)"};
+let trendChart=null, trendsReady=false;
+
+function fmtV(v){return v==null?"—":v.toLocaleString();}
+function fillWeekSelectors(){
+ const a=document.getElementById("weekA"),b=document.getElementById("weekB");
+ a.innerHTML="";b.innerHTML="";
+ HISTORY.forEach((h,i)=>{a.add(new Option(h.week,i));b.add(new Option(h.week,i));});
+ // default: compare latest vs previous (or itself if only one week)
+ b.value=HISTORY.length-1;
+ a.value=HISTORY.length>1?HISTORY.length-2:0;
+}
+function renderTrendChart(){
+ const metric=document.getElementById("metricSel").value;
+ const labels=HISTORY.map(h=>h.week);
+ const ds=PLATS.map(([k,name,col])=>({
+   label:name,
+   data:HISTORY.map(h=>h[k]?h[k][metric]:null),
+   borderColor:col,backgroundColor:col,tension:.3,spanGaps:true,
+   pointRadius:HISTORY.length===1?5:3,borderWidth:2
+ })).filter(d=>d.data.some(v=>v!=null));
+ if(trendChart)trendChart.destroy();
+ trendChart=new Chart(document.getElementById("trendChart"),{
+  type:"line",data:{labels,datasets:ds},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+   plugins:{legend:{position:"bottom",labels:{boxWidth:12,font:{size:11}}},
+    title:{display:true,text:METRIC_LBL[metric]+" over time",color:"#627d98",font:{size:12,weight:"600"}}},
+   scales:{y:{type:"logarithmic",grid:{color:"#eef2f7"},title:{display:true,text:"value (log scale)"}},x:{grid:{display:false}}}}
+ });
+}
+function renderCompare(){
+ const ai=+document.getElementById("weekA").value, bi=+document.getElementById("weekB").value;
+ const A=HISTORY[ai],B=HISTORY[bi],metric=document.getElementById("metricSel").value;
+ document.getElementById("thA").textContent=A.week;
+ document.getElementById("thB").textContent=B.week;
+ document.getElementById("cmpTitle").textContent=METRIC_LBL[metric];
+ let h="";
+ PLATS.forEach(([k,name])=>{
+  const av=A[k]?A[k][metric]:null, bv=B[k]?B[k][metric]:null;
+  let dCell="—",pCell="—";
+  if(av!=null&&bv!=null){
+   const d=bv-av; const p=av===0?(bv>0?100:0):Math.round(d/av*1000)/10;
+   const cls=d>0?"delta-up":(d<0?"delta-dn":"delta-flat");
+   const sign=d>0?"▲ +":(d<0?"▼ ":"");
+   dCell='<span class="'+cls+'">'+sign+fmtV(Math.abs(d)).replace("—","0")+'</span>';
+   pCell='<span class="'+cls+'">'+(p>0?"+":"")+p+'%</span>';
+  }
+  h+='<tr><td><b>'+name+'</b></td><td class="r">'+fmtV(av)+'</td><td class="r">'+fmtV(bv)+'</td><td class="r">'+dCell+'</td><td class="r">'+pCell+'</td></tr>';
+ });
+ document.getElementById("cmp-body").innerHTML=h;
+}
+function initTrends(){
+ if(trendsReady)return; trendsReady=true;
+ fillWeekSelectors();
+ document.getElementById("oneWeekNote").style.display=HISTORY.length>1?"none":"block";
+ ["metricSel"].forEach(id=>document.getElementById(id).addEventListener("change",()=>{renderTrendChart();renderCompare();}));
+ ["weekA","weekB"].forEach(id=>document.getElementById(id).addEventListener("change",renderCompare));
+ renderTrendChart();renderCompare();
+}
+
+// tabs
+document.getElementById("tabs").addEventListener("click",e=>{
+ const b=e.target.closest(".tab"); if(!b)return;
+ document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+ document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+ b.classList.add("active");
+ document.getElementById(b.dataset.p).classList.add("active");
+ if(b.dataset.p==="trends"){initTrends();}
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+
+// platform breakdown (Overview quick view) — auto-computes W/W badges from HISTORY
+(function(){
+ const cur=HISTORY[HISTORY.length-1], prev=HISTORY.length>1?HISTORY[HISTORY.length-2]:null;
+ const md=iso=>{const d=new Date(iso+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate();};
+ const rng=iso=>{const d=new Date(iso+"T00:00:00");const e=new Date(d);e.setDate(d.getDate()+6);return md(iso)+"–"+(e.getMonth()+1)+"/"+e.getDate();};
+ document.getElementById("bd-period").textContent = prev ? ("· 2 most recent weeks · latest "+rng(cur.week)+"  vs prior "+rng(prev.week)) : ("· week of "+rng(cur.week));
+ const f=n=>n==null?"—":n.toLocaleString();
+ function badge(c,p){
+  if(c==null||p==null)return "";
+  if(p===0)return c>0?'<span class="badge up">▲ new</span>':'<span class="badge flat">±0%</span>';
+  const d=Math.round((c-p)/Math.abs(p)*1000)/10;
+  if(d>0)return '<span class="badge up">▲ '+d+'%</span>';
+  if(d<0)return '<span class="badge dn">▼ '+Math.abs(d)+'%</span>';
+  return '<span class="badge flat">±0%</span>';
+ }
+ function cell(c,p){
+  if(c==null)return '<td class="r"><span class="v">—</span></td>';
+  const sub = p==null ? '' : '<div class="was">was '+f(p)+'</div>';
+  const b = badge(c,p);
+  return '<td class="r"><span class="v">'+c.toLocaleString()+'</span>'+(b?' '+b:'')+sub+'</td>';
+ }
+ let h="";
+ PLATS.forEach(([k,name,col])=>{
+  const c=cur[k]||{},p=prev?(prev[k]||{}):{};
+  h+='<tr><td><span class="pf"><span class="d" style="background:'+col+'"></span>'+name+'</span></td>'+
+     cell(c.followers,p.followers)+cell(c.totalReach,p.totalReach)+cell(c.totalEng,p.totalEng)+cell(c.posts,p.posts)+'</tr>';
+ });
+ document.getElementById("bd-body").innerHTML=h;
+})();
+
+// last updated — reflects the last data pull (Eastern Time). The Monday refresh resets this.
+const LASTUPDATED="June 14, 2026 · 8:21 PM ET";
+document.getElementById("last-updated").textContent=LASTUPDATED;
+var _luf=document.getElementById("last-updated-foot"); if(_luf)_luf.textContent=LASTUPDATED;
+
+// chart
+const ctx=document.getElementById("reachChart");
+new Chart(ctx,{type:"bar",
+ data:{labels:["YouTube","TikTok","Instagram","LinkedIn","Facebook","Threads"],
+ datasets:[{label:"Top post reach",
+ data:[19693,19800,151,9,7,2],
+ backgroundColor:["#ff0000","#111111","#c13584","#0a66c2","#1877f2","#000000"],
+ borderRadius:6}]},
+ options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>"Top post: "+c.parsed.y.toLocaleString()+(c.label==="LinkedIn"||c.label==="Facebook"||c.label==="Threads"?" (likes/shares)":" views/plays")}}},
+ scales:{y:{type:"logarithmic",title:{display:true,text:"reach (log scale)"},grid:{color:"#eef2f7"}},x:{grid:{display:false}}}}
+});
+</script>
+</body>
+</html>
